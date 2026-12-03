@@ -656,3 +656,12 @@ a:hover { color: var(--plum); }
   background: #DCEBE3; color: #1F5A3D; font-size: .92rem;
 }
 .publish-done .btn-close { margin-left: auto; }
+
+/* ---------- Logo στην κεφαλίδα ---------- */
+.site-nav .brand-logo { display: inline-flex; align-items: center; gap: .75rem; padding: 0; margin-right: 1.5rem; }
+.brand-logo img { height: 50px; width: auto; display: block; }
+.brand-logo .brand-name { font-family: var(--serif); font-size: 1.35rem; line-height: 1.1; color: var(--ink); letter-spacing: -.005em; }
+@media (max-width: 575.98px) {
+  .brand-logo img { height: 36px; }
+  .brand-logo .brand-name { font-size: 1.15rem; }
+}

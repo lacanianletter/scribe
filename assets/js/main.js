@@ -25,7 +25,7 @@
   const UI = window.SITE_I18N;
 
   /* ---------- Γλώσσα ----------
-     Σειρά προτεραιότητας: ?lang=el στη διεύθυνση, αποθηκευμένη επιλογή, αγγλικά. */
+     Σειρά προτεραιότητας: ?lang=el στη διεύθυνση, αποθηκευμένη επιλογή του επισκέπτη, αγγλικά. */
   const LANGS = ['en', 'el'];
   const DEFAULT_LANG = 'en';
 
@@ -41,7 +41,6 @@
     } catch (e) {}
     return DEFAULT_LANG;
   }
-
   const LANG = detectLang();
   const LOCALE = LANG === 'el' ? 'el-GR' : 'en-GB';
   const OTHER = LANG === 'en' ? 'el' : 'en';
@@ -149,7 +148,10 @@
     el.innerHTML = `
       <nav class="navbar navbar-expand-lg site-nav" aria-label="${ui('nav.label')}">
         <div class="container">
-          <a class="navbar-brand" href="index.html">${t(SITE.name)}<span class="brand-role">${t(SITE.role)}</span></a>
+          <a class="navbar-brand brand-logo" href="index.html">
+            <img src="assets/img/logo.png" alt="" width="91" height="50">
+            <span class="brand-name">Scribe of the Letter</span>
+          </a>
           <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
                   aria-controls="mainNav" aria-expanded="false" aria-label="${ui('nav.menu')}">
             <span class="navbar-toggler-icon"></span>
@@ -363,7 +365,6 @@
     const newer = posts[i - 1];
     const older = posts[i + 1];
     const lang = p.language || 'el';
-    document.title = `${pv(p.title)} | ${t(SITE.name)}`;
     const navLink = (q, dir) => q ? `
         <a class="post-nav-link post-nav-${dir}" href="${postUrl(q)}">
           <span class="post-nav-label">${dir === 'prev' ? '← ' + ui('post.prev') : ui('post.next') + ' →'}</span>
@@ -458,7 +459,6 @@
     const prev = pubs[i + 1]; // παλαιότερη
     const next = pubs[i - 1]; // νεότερη
     const lang = p.language || 'el';
-    document.title = `${pv(p.title)} | ${t(SITE.name)}`;
     const navLink = (q, dir) => q ? `
         <a class="post-nav-link post-nav-${dir}" href="${pubUrl(q)}">
           <span class="post-nav-label">${dir === 'prev' ? '← ' + ui('post.prev') : ui('post.next') + ' →'}</span>
@@ -798,7 +798,6 @@
         <h1>${ui('book.notFound')}</h1></div></section>`;
       return;
     }
-    document.title = `${tb(b, b.title)} | ${t(SITE.name)}`;
     el.innerHTML = `
       <section class="page-head">
         <div class="container">
