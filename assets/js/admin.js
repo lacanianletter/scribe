@@ -256,8 +256,8 @@
   }
 
   /* ---------- Κατάσταση ---------- */
-  const PUBLISHED = normalize(clone(window.SITE_CONTENT));
-  const publishedJSON = JSON.stringify(clean(PUBLISHED));
+  let PUBLISHED = normalize(clone(window.SITE_CONTENT));
+  let publishedJSON = JSON.stringify(clean(PUBLISHED));
   let data;
   let startedFromDraft = false;
   try {
@@ -284,8 +284,8 @@
     const el = $('#status');
     el.className = 'mb-0 ' + (isDirty() ? 'status-dirty' : 'status-clean');
     el.textContent = isDirty()
-      ? 'Υπάρχουν αλλαγές που δεν έχουν δημοσιευτεί. Κατεβάστε το content.js για να τις δημοσιεύσετε.'
-      : 'Το περιεχόμενο είναι ίδιο με το δημοσιευμένο content.js.';
+      ? 'Υπάρχουν αλλαγές που δεν έχουν δημοσιευτεί ακόμα. Πατήστε «Δημοσίευση στον ιστότοπο».'
+      : 'Ο ιστότοπος είναι ενημερωμένος με όλες τις αλλαγές.';
     $('[data-count="posts"]').textContent = data.POSTS.length;
     $('[data-count="pubs"]').textContent = data.PUBLICATIONS.length;
     $('[data-count="books"]').textContent = data.BOOKS.length;
@@ -617,7 +617,7 @@
     if (hasStatus) {
       toast(values.status === 'draft'
         ? 'Αποθηκεύτηκε ως πρόχειρο. Δεν εμφανίζεται στον ιστότοπο.'
-        : 'Σημειώθηκε για δημοσίευση. Θα εμφανιστεί στον ιστότοπο μόλις ανεβάσετε το νέο content.js.');
+        : 'Σημειώθηκε για δημοσίευση. Θα εμφανιστεί στον ιστότοπο μόλις πατήσετε «Δημοσίευση στον ιστότοπο».');
     } else {
       toast(id ? 'Οι αλλαγές αποθηκεύτηκαν στο πρόχειρο.' : `Το νέο ${schema.singular} προστέθηκε στο πρόχειρο.`);
     }
@@ -680,15 +680,19 @@
   });
 
   /* ---------- Εξαγωγή, φόρτωση, απόρριψη, προεπισκόπηση ---------- */
-  function exportFile() {
+  function contentFileText() {
     const stamp = new Date().toLocaleString('el-GR');
-    const text = `/* ==========================================================
+    return `/* ==========================================================
    CONTENT / ΠΕΡΙΕΧΟΜΕΝΟ
    Δημιουργήθηκε από τη σελίδα διαχείρισης (admin.html) στις ${stamp}.
    Κάθε κείμενο ανά γλώσσα έχει τη μορφή { en: '...', el: '...' }.
    ========================================================== */
 window.SITE_CONTENT = ${JSON.stringify(clean(data), null, 2)};
 `;
+  }
+
+  function exportFile() {
+    const text = contentFileText();
     const blob = new Blob([text], { type: 'text/javascript;charset=utf-8' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
@@ -737,6 +741,212 @@ window.SITE_CONTENT = ${JSON.stringify(clean(data), null, 2)};
     if (!store.set(PREVIEW_FLAG, '1')) return alert('Ο browser δεν επιτρέπει την αποθήκευση για προεπισκόπηση.');
     window.open('index.html', '_blank');
   });
+
+  /* ---------- Δημοσίευση απευθείας στον ιστότοπο (GitHub → Cloudflare Pages) ----------
+     Το admin γράφει το content.js (και τις εικόνες που ανεβάσατε) στο repository του GitHub.
+     Το Cloudflare Pages δημοσιεύει αυτόματα κάθε αλλαγή σε περίπου ένα λεπτό.
+     Το κλειδί πρόσβασης (fine-grained token) αποθηκεύεται μόνο σε αυτόν τον browser. */
+  const GH = { owner: 'lacanianletter', repo: 'scribe', branch: 'main', site: 'https://letter.com.cy' };
+  const TOKEN_KEY = 'siteAdminGithubToken';
+  const API = `https://api.github.com/repos/${GH.owner}/${GH.repo}`;
+  const ghToken = () => store.get(TOKEN_KEY) || '';
+  const TOKEN_URL = 'https://github.com/settings/personal-access-tokens/new?name=' + encodeURIComponent('Admin ' + GH.repo)
+    + '&description=' + encodeURIComponent('Δημοσίευση από το admin του ιστότοπου') + `&target_name=${GH.owner}&expires_in=365&contents=write`;
+
+  async function gh(path, opts = {}, token = ghToken()) {
+    const res = await fetch(API + path, {
+      ...opts,
+      headers: {
+        Accept: 'application/vnd.github+json',
+        Authorization: `Bearer ${token}`,
+        'X-GitHub-Api-Version': '2022-11-28',
+        ...(opts.body ? { 'Content-Type': 'application/json' } : {})
+      }
+    });
+    let body = null;
+    try { body = await res.json(); } catch (e) {}
+    return { status: res.status, ok: res.ok, body };
+  }
+  const ghError = r => r.status === 401 ? 'Το κλειδί πρόσβασης δεν είναι έγκυρο ή έχει λήξει. Φτιάξτε νέο και αποθηκεύστε το ξανά.'
+    : r.status === 403 ? 'Το κλειδί δεν έχει δικαίωμα εγγραφής. Στο GitHub, το κλειδί πρέπει να έχει Contents: Read and write για το repository ' + GH.repo + '.'
+    : r.status === 404 ? 'Δεν βρέθηκε το repository ' + GH.owner + '/' + GH.repo + ' ή το κλειδί δεν έχει πρόσβαση σε αυτό.'
+    : r.status === 409 ? 'Το αρχείο άλλαξε στο GitHub την ίδια στιγμή. Δοκιμάστε ξανά.'
+    : `Το GitHub απάντησε με σφάλμα (${r.status}). ${r.body?.message || ''}`;
+
+  // UTF-8 → base64 (για το content.js)
+  const toBase64 = text => {
+    const bytes = new TextEncoder().encode(text);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    return btoa(bin);
+  };
+  async function sha256(text) {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+    return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 16);
+  }
+
+  // Τρέχον περιεχόμενο απευθείας από το GitHub (πιο πρόσφατο από τον ιστότοπο τα πρώτα λεπτά μετά από δημοσίευση)
+  let remoteSha = null;
+  async function loadRemoteContent() {
+    const meta = await gh(`/contents/assets/js/content.js?ref=${GH.branch}`);
+    if (!meta.ok) throw meta;
+    const res = await fetch(`${API}/contents/assets/js/content.js?ref=${GH.branch}`, {
+      headers: { Accept: 'application/vnd.github.raw+json', Authorization: `Bearer ${ghToken()}`, 'X-GitHub-Api-Version': '2022-11-28' }
+    });
+    if (!res.ok) throw { status: res.status };
+    const sandbox = {};
+    new Function('window', await res.text())(sandbox);
+    if (!sandbox.SITE_CONTENT || !Array.isArray(sandbox.SITE_CONTENT.POSTS)) throw { status: 0 };
+    return { sha: meta.body.sha, content: sandbox.SITE_CONTENT };
+  }
+
+  async function syncFromGitHub() {
+    if (!ghToken()) return;
+    try {
+      const { sha, content } = await loadRemoteContent();
+      remoteSha = sha;
+      const remote = normalize(content);
+      const remoteJSON = JSON.stringify(clean(remote));
+      if (remoteJSON === publishedJSON) return;
+      PUBLISHED = remote;
+      publishedJSON = remoteJSON;
+      if (!startedFromDraft || !store.get(DRAFT_KEY)) data = clone(PUBLISHED);
+      persist(); renderLists(); renderSiteForm();
+      toast('Φορτώθηκε η πιο πρόσφατη μορφή του περιεχομένου από το GitHub.');
+    } catch (e) { /* αν αποτύχει, συνεχίζουμε με το περιεχόμενο του ιστότοπου */ }
+  }
+
+  async function putFile(path, base64, message, expectedSha) {
+    const cur = await gh(`/contents/${path}?ref=${GH.branch}`);
+    if (!cur.ok && cur.status !== 404) throw cur;
+    if (expectedSha && cur.ok && cur.body.sha !== expectedSha &&
+        !confirm('Το περιεχόμενο του ιστότοπου άλλαξε από άλλη συσκευή ή browser μετά το άνοιγμα αυτής της σελίδας.\nΑν συνεχίσετε, εκείνες οι αλλαγές θα αντικατασταθούν από τις δικές σας.\n\nΝα συνεχιστεί η δημοσίευση;')) {
+      throw { cancelled: true };
+    }
+    const r = await gh(`/contents/${path}`, {
+      method: 'PUT',
+      body: JSON.stringify({ message, content: base64, branch: GH.branch, ...(cur.ok ? { sha: cur.body.sha } : {}) })
+    });
+    if (!r.ok) throw r;
+    return r;
+  }
+
+  // Εικόνες που ανέβηκαν από τον υπολογιστή (data:image/...) γίνονται κανονικά αρχεία στο assets/img/uploads/
+  const RICH_FIELDS = { POSTS: ['body'], PUBLICATIONS: ['body'], BOOKS: ['description', 'pageText'] };
+  async function uploadEmbeddedImages(setMsg) {
+    const re = /src="data:image\/(png|jpe?g|gif|webp);base64,([A-Za-z0-9+/=]+)"/g;
+    const found = new Map();
+    Object.entries(RICH_FIELDS).forEach(([col, keys]) => data[col].forEach(item => keys.forEach(k => {
+      for (const m of String(item[k] || '').matchAll(re)) found.set(m[0], { ext: m[1] === 'jpeg' ? 'jpg' : m[1], b64: m[2] });
+    })));
+    if (!found.size) return 0;
+    let n = 0;
+    const replaced = new Map();
+    for (const [whole, img] of found) {
+      n++;
+      setMsg(`Ανέβασμα εικόνας ${n} από ${found.size}…`);
+      const path = `assets/img/uploads/${await sha256(img.b64)}.${img.ext}`;
+      const exists = await gh(`/contents/${path}?ref=${GH.branch}`);
+      if (!exists.ok) {
+        if (exists.status !== 404) throw exists;
+        const r = await gh(`/contents/${path}`, { method: 'PUT', body: JSON.stringify({ message: `Εικόνα από το admin: ${path}`, content: img.b64, branch: GH.branch }) });
+        if (!r.ok) throw r;
+      }
+      replaced.set(whole, `src="${path}"`);
+    }
+    Object.entries(RICH_FIELDS).forEach(([col, keys]) => data[col].forEach(item => keys.forEach(k => {
+      if (!item[k]) return;
+      replaced.forEach((to, from) => { item[k] = item[k].split(from).join(to); });
+    })));
+    return found.size;
+  }
+
+  const ghModalEl = $('#ghModal');
+  const ghModal = () => bootstrap.Modal.getOrCreateInstance(ghModalEl);
+  let publishAfterConnect = false;
+
+  function renderGhStatus() {
+    const has = !!ghToken();
+    $('#gh-connected').hidden = !has;
+    $('#gh-form').hidden = has;
+    $('#btn-gh-settings').textContent = has ? 'Σύνδεση GitHub ✓' : 'Σύνδεση GitHub';
+  }
+
+  $('#gh-token-link').href = TOKEN_URL;
+  $('#gh-repo-name').textContent = `${GH.owner}/${GH.repo}`;
+  $('#btn-gh-settings').addEventListener('click', () => { publishAfterConnect = false; $('#gh-error').hidden = true; renderGhStatus(); ghModal().show(); });
+
+  $('#gh-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const token = $('#gh-token').value.trim();
+    const err = $('#gh-error');
+    err.hidden = true;
+    if (!token) { err.textContent = 'Επικολλήστε το κλειδί πρόσβασης.'; err.hidden = false; return; }
+    const btn = $('#gh-save');
+    btn.disabled = true; btn.textContent = 'Έλεγχος…';
+    try {
+      const r = await gh('', {}, token);
+      if (!r.ok) throw r;
+      if (r.body?.permissions && !r.body.permissions.push) throw { status: 403 };
+      store.set(TOKEN_KEY, token);
+      $('#gh-token').value = '';
+      renderGhStatus();
+      toast('Η σύνδεση με το GitHub αποθηκεύτηκε σε αυτόν τον browser.');
+      await syncFromGitHub();
+      if (publishAfterConnect) { ghModal().hide(); publishAfterConnect = false; publishToSite(); }
+    } catch (r) {
+      err.textContent = r && r.status ? ghError(r) : 'Δεν ήταν δυνατή η σύνδεση με το GitHub. Ελέγξτε τη σύνδεσή σας στο internet.';
+      err.hidden = false;
+    } finally {
+      btn.disabled = false; btn.textContent = 'Αποθήκευση κλειδιού';
+    }
+  });
+
+  $('#gh-forget').addEventListener('click', () => {
+    if (!confirm('Να αφαιρεθεί το κλειδί πρόσβασης από αυτόν τον browser; Για να δημοσιεύσετε ξανά θα χρειαστεί να το επικολλήσετε.')) return;
+    store.del(TOKEN_KEY);
+    renderGhStatus();
+    toast('Το κλειδί αφαιρέθηκε από αυτόν τον browser.');
+  });
+
+  let publishing = false;
+  async function publishToSite() {
+    if (publishing) return;
+    if (!ghToken()) { publishAfterConnect = true; $('#gh-error').hidden = true; renderGhStatus(); ghModal().show(); return; }
+    if (!isDirty()) return toast('Δεν υπάρχουν αλλαγές για δημοσίευση. Ο ιστότοπος είναι ήδη ενημερωμένος.');
+    if (!confirm('Να δημοσιευτούν οι αλλαγές στον ιστότοπο ' + GH.site.replace('https://', '') + ';\nΤα πρόχειρα δεν θα εμφανιστούν. Ο ιστότοπος ενημερώνεται σε περίπου ένα λεπτό.')) return;
+    publishing = true;
+    const btn = $('#btn-publish-site');
+    const label = btn.textContent;
+    btn.disabled = true;
+    const setMsg = m => { btn.textContent = m; };
+    try {
+      setMsg('Δημοσίευση…');
+      const imgs = await uploadEmbeddedImages(setMsg);
+      setMsg('Αποθήκευση περιεχομένου…');
+      const r = await putFile('assets/js/content.js', toBase64(contentFileText()), `Ενημέρωση περιεχομένου από το admin (${new Date().toLocaleString('el-GR')})`, remoteSha);
+      remoteSha = r.body?.content?.sha || null;
+      // Το δημοσιευμένο γίνεται η νέα βάση σύγκρισης
+      PUBLISHED = clone(data);
+      publishedJSON = JSON.stringify(clean(PUBLISHED));
+      persist(); renderLists();
+      $('#publish-done-link').href = GH.site;
+      $('#publish-done-imgs').textContent = imgs ? ` ${imgs === 1 ? 'Μία εικόνα αποθηκεύτηκε' : imgs + ' εικόνες αποθηκεύτηκαν'} ως αρχείο στον ιστότοπο.` : '';
+      $('#publish-done').hidden = false;
+    } catch (r) {
+      persist(); renderLists(); // οι εικόνες που πρόλαβαν να ανέβουν κρατούν τη νέα τους διαδρομή
+      if (r && r.cancelled) return;
+      alert(r && r.status ? ghError(r) : 'Η δημοσίευση απέτυχε. Ελέγξτε τη σύνδεσή σας στο internet και δοκιμάστε ξανά. Οι αλλαγές σας παραμένουν αποθηκευμένες εδώ.');
+    } finally {
+      publishing = false;
+      btn.disabled = false;
+      btn.textContent = label;
+    }
+  }
+  $('#btn-publish-site').addEventListener('click', publishToSite);
+  $('#publish-done-close').addEventListener('click', () => { $('#publish-done').hidden = true; });
+  renderGhStatus();
+  syncFromGitHub();
 
   /* ---------- Εκκίνηση ---------- */
   renderLists();

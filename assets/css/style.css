@@ -650,3 +650,9 @@ a:hover { color: var(--plum); }
 .request-title { font-size: 1.35rem; margin-bottom: .5rem; }
 .request-box p { color: var(--ink-soft); margin-bottom: 1.25rem; }
 .request-form .form-label { font-size: .92rem; font-weight: 500; }
+.publish-done {
+  display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center;
+  margin-top: .75rem; padding: .6rem .9rem; border-radius: 6px;
+  background: #DCEBE3; color: #1F5A3D; font-size: .92rem;
+}
+.publish-done .btn-close { margin-left: auto; }

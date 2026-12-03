@@ -27,12 +27,27 @@
   <section class="admin-status">
     <div class="container d-flex flex-wrap align-items-center justify-content-between gap-3">
       <p class="mb-0" id="status" aria-live="polite"></p>
-      <div class="d-flex flex-wrap gap-2">
-        <button type="button" class="btn btn-quiet btn-sm" id="btn-preview">Προεπισκόπηση στον ιστότοπο</button>
-        <label class="btn btn-quiet btn-sm mb-0" for="file-import">Φόρτωση content.js</label>
+      <div class="d-flex flex-wrap gap-2 align-items-center">
+        <button type="button" class="btn btn-quiet btn-sm" id="btn-preview">Προεπισκόπηση</button>
+        <div class="dropdown">
+          <button type="button" class="btn btn-quiet btn-sm dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">Περισσότερα</button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li><button type="button" class="dropdown-item" id="btn-gh-settings">Σύνδεση GitHub</button></li>
+            <li><button type="button" class="dropdown-item" id="btn-discard">Απόρριψη αλλαγών</button></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><button type="button" class="dropdown-item" id="btn-export">Λήψη content.js (αντίγραφο)</button></li>
+            <li><label class="dropdown-item mb-0" for="file-import" role="button">Φόρτωση content.js</label></li>
+          </ul>
+        </div>
         <input type="file" id="file-import" accept=".js,text/javascript" class="visually-hidden">
-        <button type="button" class="btn btn-quiet btn-sm" id="btn-discard">Απόρριψη αλλαγών</button>
-        <button type="button" class="btn btn-ink btn-sm" id="btn-export">Λήψη content.js</button>
+        <button type="button" class="btn btn-ink btn-sm" id="btn-publish-site">Δημοσίευση στον ιστότοπο</button>
+      </div>
+    </div>
+    <div class="container" id="publish-done" hidden>
+      <div class="publish-done">
+        <span>✓ Οι αλλαγές δημοσιεύτηκαν. Ο ιστότοπος ενημερώνεται σε περίπου ένα λεπτό.<span id="publish-done-imgs"></span></span>
+        <a id="publish-done-link" href="#" target="_blank" rel="noopener">Άνοιγμα ιστότοπου ↗</a>
+        <button type="button" class="btn-close btn-sm" id="publish-done-close" aria-label="Κλείσιμο"></button>
       </div>
     </div>
   </section>
@@ -43,11 +58,10 @@
       <ol>
         <li>Προσθέστε ή επεξεργαστείτε περιεχόμενο στις καρτέλες παρακάτω. Οι αλλαγές αποθηκεύονται αυτόματα σε αυτόν τον browser.</li>
         <li>Σε κείμενα, δημοσιεύσεις και βιβλία επιλέξτε <strong>Αποθήκευση ως πρόχειρο</strong> (δεν εμφανίζεται στον ιστότοπο) ή <strong>Δημοσίευση</strong>. Κάτι δημοσιευμένο επιστρέφει σε πρόχειρο με το κουμπί <strong>Μετατροπή σε πρόχειρο</strong>.</li>
-        <li>Πατήστε <strong>Προεπισκόπηση στον ιστότοπο</strong> για να δείτε πώς θα φαίνονται.</li>
-        <li>Πατήστε <strong>Λήψη content.js</strong>. Κατεβαίνει το ενημερωμένο αρχείο περιεχομένου.</li>
-        <li>Αντικαταστήστε με αυτό το αρχείο <code>assets/js/content.js</code> του ιστότοπου και ανεβάστε το στη φιλοξενία σας.</li>
+        <li>Με την <strong>Προεπισκόπηση</strong> βλέπετε πώς θα φαίνεται ο ιστότοπος, μαζί με τα πρόχειρα.</li>
+        <li>Πατήστε <strong>Δημοσίευση στον ιστότοπο</strong>. Ο ιστότοπος ενημερώνεται σε περίπου ένα λεπτό. Την πρώτη φορά σε κάθε browser θα σας ζητηθεί το κλειδί πρόσβασης του GitHub.</li>
       </ol>
-      <p class="mb-0">Η σελίδα αυτή δεν αλλάζει τίποτα στον δημοσιευμένο ιστότοπο από μόνη της. Αλλάζει μόνο όταν ανεβάσετε το νέο αρχείο.</p>
+      <p class="mb-0">Στο «Περισσότερα» μπορείτε να κατεβάσετε αντίγραφο ασφαλείας του περιεχομένου (content.js) ή να φορτώσετε ένα παλαιότερο.</p>
     </details>
 
     <ul class="nav admin-tabs mb-4" role="tablist">
@@ -116,6 +130,38 @@
           <button type="submit" class="btn btn-ink" data-action="publish" id="btn-publish" hidden>Δημοσίευση</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Σύνδεση με GitHub -->
+  <div class="modal fade" id="ghModal" tabindex="-1" aria-labelledby="ghTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content admin-form">
+        <div class="modal-header">
+          <h2 class="modal-title fs-4" id="ghTitle">Σύνδεση με το GitHub</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Κλείσιμο"></button>
+        </div>
+        <div class="modal-body">
+          <div id="gh-connected" hidden>
+            <p>Αυτός ο browser είναι συνδεδεμένος με το repository <strong id="gh-repo-name"></strong> και μπορεί να δημοσιεύει αλλαγές στον ιστότοπο.</p>
+            <button type="button" class="btn btn-quiet btn-sm" id="gh-forget">Αφαίρεση κλειδιού από αυτόν τον browser</button>
+          </div>
+          <form id="gh-form" novalidate>
+            <p>Για να δημοσιεύει απευθείας, το admin χρειάζεται ένα <strong>κλειδί πρόσβασης</strong> από το GitHub. Ζητείται μία φορά σε κάθε browser και αποθηκεύεται μόνο εδώ.</p>
+            <ol class="small">
+              <li><a id="gh-token-link" href="#" target="_blank" rel="noopener">Ανοίξτε τη σελίδα δημιουργίας κλειδιού στο GitHub ↗</a>. Οι σωστές ρυθμίσεις είναι ήδη συμπληρωμένες.</li>
+              <li>Στο «Repository access» επιλέξτε «Only select repositories» και το repository του ιστότοπου.</li>
+              <li>Ελέγξτε ότι στο «Contents» γράφει «Read and write» και πατήστε «Generate token».</li>
+              <li>Αντιγράψτε το κλειδί και επικολλήστε το εδώ.</li>
+            </ol>
+            <label class="form-label" for="gh-token">Κλειδί πρόσβασης</label>
+            <input type="password" class="form-control mb-2" id="gh-token" autocomplete="off" spellcheck="false" placeholder="github_pat_…">
+            <p class="form-hint">Μη δίνετε ποτέ αυτό το κλειδί σε άλλους. Αν το χάσετε, το σβήνετε από το GitHub και φτιάχνετε νέο.</p>
+            <div class="alert alert-danger py-2" id="gh-error" role="alert" hidden></div>
+            <button type="submit" class="btn btn-ink" id="gh-save">Αποθήκευση κλειδιού</button>
+          </form>
+        </div>
+      </div>
     </div>
   </div>
 
