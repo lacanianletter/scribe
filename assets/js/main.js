@@ -284,11 +284,29 @@
   }
 
   /* ---------- Blog ---------- */
+  // Αν το κείμενο ξεκινά με εικόνα (αγνοώντας κενές γραμμές), αυτή γίνεται μικρογραφία στη λίστα
+  function leadImage(p) {
+    if (typeof p.body !== 'string' || !/<img/i.test(p.body)) return null;
+    const d = document.createElement('div');
+    d.innerHTML = p.body;
+    for (const el of d.children) {
+      const text = el.textContent.replace(/\u00a0/g, '').trim();
+      const img = el.tagName === 'IMG' ? el : el.querySelector('img');
+      if (img) return text ? null : { src: img.getAttribute('src'), alt: img.getAttribute('alt') || '' };
+      if (text) return null;
+    }
+    return null;
+  }
+
   function postRow(p) {
     const lang = p.language || 'el';
+    const img = leadImage(p);
     return `
       <li class="post-row">
-        <time datetime="${p.date}" lang="${LANG}">${fmtDate(p.date)}</time>
+        <div class="post-side">
+          <time datetime="${p.date}" lang="${LANG}">${fmtDate(p.date)}</time>
+          ${img ? `<a class="post-thumb" href="${postUrl(p)}" tabindex="-1" aria-hidden="true"><img src="${img.src}" alt="" loading="lazy"></a>` : ''}
+        </div>
         <div lang="${lang}">
           <p class="post-cat" lang="${LANG}">${ui('cat.' + p.category)}${draftTag(p)}</p>
           <h3><a href="${postUrl(p)}">${pv(p.title)}</a></h3>
