@@ -686,3 +686,7 @@ body:has(#editModal.is-page.show) .toast-container { bottom: 4.5rem !important; 
 .post-citation { max-width: 40rem; margin-top: 2.5rem; padding-top: 1.25rem; border-top: 1px solid var(--line); }
 .post-citation p { margin: 0; font-family: var(--serif); font-size: 1rem; line-height: 1.6; color: var(--ink-soft); }
 .post-citation .post-citation-label { font-family: var(--sans); font-size: .78rem; letter-spacing: .1em; text-transform: uppercase; color: var(--teal); margin-bottom: .35rem; }
+.rte-mini .rte-area { min-height: 3.5rem; max-height: none; padding: .75rem 1rem; font-size: 1rem; }
+.rte-mini .rte-area p { margin-bottom: .25rem; }
+#editModal.is-page .rte-mini .rte-area { min-height: 3.5rem; }
+.post-citation-text p { margin: 0; }

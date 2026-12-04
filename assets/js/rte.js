@@ -230,10 +230,18 @@ window.RTE = (() => {
       </div>
     </div>`;
 
+  // Μικρή γραμμή εργαλείων για σύντομα πεδία (π.χ. παραπομπή)
+  const TOOLBAR_MINI = `
+    <div class="rte-toolbar" role="toolbar" aria-label="Μορφοποίηση κειμένου">
+      <div class="rte-group">${btn('bold', 'Έντονα (Cmd+B)', icon.bold)}${btn('italic', 'Πλάγια (Cmd+I)', icon.italic)}</div>
+      <div class="rte-group">${btn('link', 'Σύνδεσμος', icon.link)}${btn('removeFormat', 'Καθαρισμός μορφοποίησης', icon.clear)}</div>
+    </div>`;
+
   /* ---------- Δημιουργία επεξεργαστή ---------- */
-  function create(root, { html = '', lang = 'el', onChange = () => {} } = {}) {
+  function create(root, { html = '', lang = 'el', onChange = () => {}, mini = false } = {}) {
     root.classList.add('rte');
-    root.innerHTML = `${TOOLBAR}<div class="rte-area post-body" contenteditable="true" spellcheck="true" lang="${lang}" role="textbox" aria-multiline="true" aria-label="Κείμενο"></div>`;
+    root.classList.toggle('rte-mini', mini);
+    root.innerHTML = `${mini ? TOOLBAR_MINI : TOOLBAR}<div class="rte-area${mini ? '' : ' post-body'}" contenteditable="true" spellcheck="true" lang="${lang}" role="textbox" aria-multiline="true" aria-label="Κείμενο"></div>`;
     const area = root.querySelector('.rte-area');
     const $r = s => root.querySelector(s);
     area.innerHTML = sanitize(html) || '<p><br></p>';
@@ -275,6 +283,7 @@ window.RTE = (() => {
     function updateState() {
       ['bold', 'italic', 'underline', 'justifyLeft', 'justifyCenter', 'justifyRight', 'justifyFull', 'insertUnorderedList', 'insertOrderedList'].forEach(c => {
         const b = root.querySelector(`[data-cmd="${c}"]`);
+        if (!b) return;
         let on = false;
         try { on = document.queryCommandState(c); } catch (e) {}
         b.classList.toggle('active', on);
@@ -290,6 +299,7 @@ window.RTE = (() => {
       return m ? '#' + m.slice(0, 3).map(x => (+x).toString(16).padStart(2, '0')).join('') : '#1e2a2f';
     };
     function showCurrentFormat() {
+      if (mini) return;
       const sel = window.getSelection();
       if (!sel.rangeCount) return;
       let el = sel.anchorNode;
@@ -397,7 +407,10 @@ window.RTE = (() => {
       });
     });
 
-    const color = $r('[data-color]');
+    let color = null;
+    let addFiles = async () => {};
+    if (!mini) {
+    color = $r('[data-color]');
     color.addEventListener('mousedown', save);
     color.addEventListener('input', () => { $r('.rte-color-bar').style.background = color.value; });
     color.addEventListener('change', () => { $r('.rte-color-bar').style.background = color.value; exec('foreColor', color.value, true); });
@@ -409,7 +422,7 @@ window.RTE = (() => {
       $r('[data-panel="image"]').hidden = true;
     };
     const fileInput = $r('[data-img-file]');
-    async function addFiles(files) {
+    addFiles = async function (files) {
       for (const f of files) {
         if (!f.type.startsWith('image/')) continue;
         try { insertImage(await fileToDataURL(f)); } catch (err) { alert('Η εικόνα δεν μπόρεσε να διαβαστεί.'); }
@@ -454,6 +467,8 @@ window.RTE = (() => {
       changed();
     });
     $r('[data-img-alt]').addEventListener('input', e => { if (selectedImg) { selectedImg.setAttribute('alt', e.target.value); changed(); } });
+
+    }
 
     /* Επικόλληση και μεταφορά αρχείων */
     area.addEventListener('paste', e => {

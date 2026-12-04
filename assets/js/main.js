@@ -390,7 +390,7 @@
           ${String(p.citation || '').trim() ? `
           <aside class="post-citation" lang="${lang}">
             <p class="post-citation-label" lang="${LANG}">${ui('post.citation')}</p>
-            <p>${fmtCitation(p.citation)}</p>
+            <div class="post-citation-text">${/<[a-z][\s\S]*>/i.test(p.citation) ? p.citation : `<p>${fmtCitation(p.citation)}</p>`}</div>
           </aside>` : ''}
         </div>
       </article>

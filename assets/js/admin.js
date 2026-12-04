@@ -37,7 +37,7 @@
         { key: 'read', label: 'Λεπτά ανάγνωσης', hint: 'Κενό = αυτόματα.', type: 'number', cols: 'col-6 col-lg-3' },
         { key: 'excerpt', label: 'Σύντομη περίληψη', hint: 'Προαιρετικό. Εμφανίζεται στη λίστα κειμένων. Αν μείνει κενό, χρησιμοποιούνται οι πρώτες γραμμές του κειμένου.', type: 'textarea', rows: 2 },
         { key: 'body', label: 'Κείμενο', type: 'rich', required: true },
-        { key: 'citation', label: 'Παραπομπή (citation)', hint: 'Προαιρετικό. Εμφανίζεται στο τέλος του κειμένου με την ένδειξη «Πηγή», π.χ. για απόσπασμα από βιβλίο. Για πλάγια, βάλτε το κείμενο ανάμεσα σε αστερίσκους: *Κοσμογονία: Σεμινάριο στο Οιδιπόδειο Σύμπλεγμα*', type: 'textarea', rows: 2 }
+        { key: 'citation', label: 'Παραπομπή (citation)', hint: 'Προαιρετικό. Εμφανίζεται στο τέλος του κειμένου με την ένδειξη «Πηγή», π.χ. για απόσπασμα από βιβλίο. Για πλάγια, επιλέξτε τον τίτλο και πατήστε I (ή Cmd+I).', type: 'rich', mini: true }
       ]
     },
     pubs: {
@@ -124,7 +124,14 @@
     const body = isBi(p.body) ? (p.body[lang]?.length ? p.body[lang] : (p.body.el || p.body.en || [])) : p.body;
     out.body = Array.isArray(body) ? body.map(par => `<p>${escHTML(par)}</p>`).join('') : (body || '');
     out.status = p.status === 'draft' ? 'draft' : 'published';
+    out.citation = citationToHTML(p.citation);
     return out;
+  }
+  // Παλιά παραπομπή σε απλό κείμενο: *κείμενο* → πλάγια
+  function citationToHTML(c) {
+    const v = String(c || '').trim();
+    if (!v || /<[a-z][\s\S]*>/i.test(v)) return v;
+    return v.split(/\n+/).map(line => `<p>${escHTML(line).replace(/\*([^*]+)\*/g, '<em>$1</em>')}</p>`).join('');
   }
 
   const STATUS_KINDS = ['posts', 'pubs', 'books']; // κάτι που έχει πρόχειρο / δημοσίευση
@@ -391,7 +398,7 @@
         <div class="col-12 admin-field" data-field="${f.key}">
           <label class="form-label" id="${id}-label">${f.label}${req}</label>
           ${hint}
-          <div id="${id}" data-rich="${f.key}" aria-labelledby="${id}-label"></div>
+          <div id="${id}" data-rich="${f.key}"${f.mini ? ' data-mini="1"' : ''} aria-labelledby="${id}-label"></div>
         </div>`;
     }
 
@@ -440,7 +447,7 @@
   function buildForm(container, schema, item, prefix, onChange = () => {}) {
     container.innerHTML = `<div class="row g-4">${schema.fields.map(f => fieldHTML(f, item[f.key], prefix)).join('')}</div>`;
     $$('[data-rich]', container).forEach(el => {
-      editors[el.dataset.rich] = window.RTE.create(el, { html: item[el.dataset.rich], lang: item.language || 'el', onChange });
+      editors[el.dataset.rich] = window.RTE.create(el, { html: item[el.dataset.rich], lang: item.language || 'el', onChange, mini: !!el.dataset.mini });
     });
     $$('.toc-input', container).forEach(ta => ta.addEventListener('keydown', e => {
       if (e.key !== 'Tab' || e.shiftKey) return;
