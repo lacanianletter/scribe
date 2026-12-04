@@ -185,7 +185,7 @@ window.RTE = (() => {
     <div class="rte-toolbar" role="toolbar" aria-label="Μορφοποίηση κειμένου">
       <div class="rte-group">${btn('undo', 'Αναίρεση', icon.undo)}${btn('redo', 'Επανάληψη', icon.redo)}</div>
       <div class="rte-group">${select('block', 'Είδος παραγράφου', 'Στυλ', BLOCKS)}</div>
-      <div class="rte-group">${select('font', 'Γραμματοσειρά', 'Γραμματοσειρά', FONTS)}${select('size', 'Μέγεθος γραμμάτων', 'Μέγεθος', SIZES)}</div>
+      <div class="rte-group">${select('font', 'Γραμματοσειρά', 'Γραμματοσειρά…', FONTS)}${select('size', 'Μέγεθος γραμμάτων', 'Μέγεθος…', SIZES)}</div>
       <div class="rte-group">
         ${btn('bold', 'Έντονα (Ctrl+B)', icon.bold)}${btn('italic', 'Πλάγια (Ctrl+I)', icon.italic)}${btn('underline', 'Υπογράμμιση (Ctrl+U)', icon.underline)}
         <label class="rte-color" title="Χρώμα γραμμάτων"><span class="rte-color-a">A</span><span class="rte-color-bar"></span>
@@ -248,8 +248,23 @@ window.RTE = (() => {
       restore();
       document.execCommand('styleWithCSS', false, css);
       document.execCommand(cmd, false, val);
+      if (cmd === 'fontSize') fixSizes();
       save(); changed(); updateState();
     };
+    // Το μέγεθος γραμμάτων γίνεται αμέσως σχετικό (em), όπως θα αποθηκευτεί και θα φανεί στον ιστότοπο
+    function fixSizes() {
+      area.querySelectorAll('[style*="font-size"]').forEach(el => {
+        const em = SIZE_EM[el.style.fontSize];
+        if (em) el.style.fontSize = em;
+      });
+      area.querySelectorAll('font[size]').forEach(f => {
+        const sz = { 1: 'x-small', 2: 'small', 3: 'medium', 4: 'large', 5: 'x-large', 6: 'xx-large', 7: 'xxx-large' }[f.getAttribute('size')];
+        const span = document.createElement('span');
+        span.style.fontSize = SIZE_EM[sz] || '1em';
+        while (f.firstChild) span.appendChild(f.firstChild);
+        f.replaceWith(span);
+      });
+    }
 
     function updateState() {
       ['bold', 'italic', 'underline', 'justifyLeft', 'justifyCenter', 'justifyRight', 'justifyFull', 'insertUnorderedList', 'insertOrderedList'].forEach(c => {
@@ -259,9 +274,51 @@ window.RTE = (() => {
         b.classList.toggle('active', on);
         b.setAttribute('aria-pressed', on);
       });
+      showCurrentFormat();
+    }
+
+    /* Τα πεδία Στυλ / Γραμματοσειρά / Μέγεθος / Χρώμα δείχνουν τη μορφή στο σημείο του κέρσορα */
+    const firstFamily = f => String(f || '').split(',')[0].trim().replace(/^["']|["']$/g, '').toLowerCase();
+    const toHex = rgb => {
+      const m = String(rgb).match(/\d+/g);
+      return m ? '#' + m.slice(0, 3).map(x => (+x).toString(16).padStart(2, '0')).join('') : '#1e2a2f';
+    };
+    function showCurrentFormat() {
+      const sel = window.getSelection();
+      if (!sel.rangeCount) return;
+      let el = sel.anchorNode;
+      if (!el || !area.contains(el)) return;
+      if (el.nodeType !== 1) el = el.parentElement;
+      const block = el.closest('h2, h3, blockquote, li, p') || area;
+      const tag = block === area ? 'p' : block.tagName.toLowerCase();
+      const css = getComputedStyle(el);
+
+      const blockSel = root.querySelector('[data-select="block"]');
+      blockSel.value = ['p', 'h2', 'h3', 'blockquote'].includes(tag) ? tag : (tag === 'li' ? 'p' : '');
+
+      const fontSel = root.querySelector('[data-select="font"]');
+      const fam = firstFamily(css.fontFamily);
+      const match = FONTS.find(([v]) => firstFamily(v) === fam);
+      fontSel.value = match ? match[0] : '';
+
+      // μέγεθος σε σχέση με το κανονικό μέγεθος της παραγράφου
+      const base = parseFloat(getComputedStyle(block === area ? area : block).fontSize) || 16;
+      const ratio = parseFloat(css.fontSize) / base;
+      const steps = [['1', .75], ['2', .875], ['3', 1], ['4', 1.25], ['5', 1.5], ['6', 2]];
+      const best = steps.reduce((a, b) => Math.abs(b[1] - ratio) < Math.abs(a[1] - ratio) ? b : a);
+      root.querySelector('[data-select="size"]').value = Math.abs(best[1] - ratio) < .1 ? best[0] : '';
+
+      const hex = toHex(css.color);
+      color.value = hex;
+      root.querySelector('.rte-color-bar').style.background = hex;
     }
 
     ['keyup', 'mouseup', 'input', 'focus'].forEach(ev => area.addEventListener(ev, () => { save(); updateState(); }));
+    // ενημέρωση και όταν ο κέρσορας μετακινείται με άλλους τρόπους (π.χ. βελάκια, κλικ)
+    document.addEventListener('selectionchange', () => {
+      const s = window.getSelection();
+      if (s.rangeCount && area.contains(s.anchorNode)) { save(); updateState(); }
+    });
     area.addEventListener('input', changed);
     // Tab: εσοχή. Σε λίστα δημιουργεί υπολίστα (Shift+Tab την αναιρεί).
     // Σε απλό κείμενο προσθέτει εσοχή δύο «em» (Shift+Tab την αφαιρεί).
@@ -331,7 +388,6 @@ window.RTE = (() => {
         if (sel.dataset.select === 'block') exec('formatBlock', `<${v}>`);
         if (sel.dataset.select === 'font') exec('fontName', v, true);
         if (sel.dataset.select === 'size') exec('fontSize', v, true);
-        sel.value = '';
       });
     });
 

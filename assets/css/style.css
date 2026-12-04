@@ -677,3 +677,4 @@ a:hover { color: var(--plum); }
 #editModal:not(.is-page) .edit-back { display: none; }
 /* Τα ειδοποιητικά δεν καλύπτουν τα κουμπιά της σελίδας επεξεργασίας */
 body:has(#editModal.is-page.show) .toast-container { bottom: 4.5rem !important; }
+.rte-select[data-select="font"] { max-width: 15rem; }
