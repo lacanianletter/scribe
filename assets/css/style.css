@@ -665,3 +665,15 @@ a:hover { color: var(--plum); }
   .brand-logo img { height: 36px; }
   .brand-logo .brand-name { font-size: 1.15rem; }
 }
+
+/* ---------- Admin: επεξεργασία σε ολόκληρη σελίδα ---------- */
+#editModal.is-page .modal-content { background: var(--paper); border: 0; border-radius: 0; }
+#editModal.is-page .modal-header { background: var(--surface); border-bottom: 1px solid var(--line); gap: 1rem; padding: .75rem 1.5rem; }
+#editModal.is-page .modal-header .modal-title { margin-right: auto; }
+#editModal.is-page .modal-body { padding: 2rem 1.5rem 3rem; }
+#editModal.is-page .edit-page { max-width: 1100px; margin: 0 auto; }
+#editModal.is-page .modal-footer { background: var(--surface); border-top: 1px solid var(--line); padding: .75rem 1.5rem; }
+#editModal.is-page .rte-area { max-height: none; min-height: 60vh; }
+#editModal:not(.is-page) .edit-back { display: none; }
+/* Τα ειδοποιητικά δεν καλύπτουν τα κουμπιά της σελίδας επεξεργασίας */
+body:has(#editModal.is-page.show) .toast-container { bottom: 4.5rem !important; }

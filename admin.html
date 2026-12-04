@@ -115,12 +115,15 @@
     <div class="modal-dialog modal-xl modal-dialog-scrollable">
       <form class="modal-content admin-form" id="edit-form" novalidate>
         <div class="modal-header">
-          <h2 class="modal-title fs-3" id="editTitle"></h2>
+          <button type="button" class="btn btn-quiet btn-sm edit-back" data-bs-dismiss="modal">← Πίσω στη λίστα</button>
+          <h2 class="modal-title fs-4" id="editTitle"></h2>
           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Κλείσιμο"></button>
         </div>
         <div class="modal-body">
-          <div class="alert alert-danger d-none" id="edit-errors" role="alert"></div>
-          <div id="edit-fields"></div>
+          <div class="edit-page">
+            <div class="alert alert-danger d-none" id="edit-errors" role="alert"></div>
+            <div id="edit-fields"></div>
+          </div>
         </div>
         <div class="modal-footer">
           <span class="me-auto edit-status" id="edit-status"></span>

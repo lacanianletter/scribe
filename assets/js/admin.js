@@ -563,12 +563,33 @@
     $('#edit-errors').classList.add('d-none');
     Object.keys(editors).forEach(k => delete editors[k]);
     buildForm($('#edit-fields'), schema, item, 'f', () => { formDirty = true; });
-    modalEl.querySelector('.modal-dialog').classList.toggle('modal-editor', STATUS_KINDS.includes(kind));
+    // Κείμενα, δημοσιεύσεις και βιβλία: η επεξεργασία πιάνει όλη τη σελίδα
+    const full = STATUS_KINDS.includes(kind);
+    const dialog = modalEl.querySelector('.modal-dialog');
+    dialog.classList.toggle('modal-fullscreen', full);
+    dialog.classList.toggle('modal-xl', !full);
+    modalEl.classList.toggle('is-page', full);
     setFooter(kind, item);
     formDirty = false;
     closingAfterSave = false;
     modal().show();
+    // Το κουμπί «πίσω» του browser επιστρέφει στη λίστα
+    if (location.hash !== '#edit') history.pushState({ adminEdit: true }, '', '#edit');
   }
+
+  let closingFromBack = false;
+  window.addEventListener('popstate', () => {
+    if (!modalEl.classList.contains('show')) return;
+    closingFromBack = true;
+    modal().hide();
+  });
+  modalEl.addEventListener('hidden.bs.modal', () => {
+    if (!closingFromBack && location.hash === '#edit') history.back();
+    closingFromBack = false;
+    setTimeout(() => window.scrollTo(0, listScrollY), 0);
+  });
+  let listScrollY = 0;
+  modalEl.addEventListener('show.bs.modal', () => { listScrollY = window.scrollY; });
 
   $('#edit-form').addEventListener('input', () => { formDirty = true; });
   $('#edit-form').addEventListener('change', () => { formDirty = true; });
@@ -576,7 +597,11 @@
   // Ακύρωση: αν υπάρχουν αλλαγές, ζητείται επιβεβαίωση
   modalEl.addEventListener('hide.bs.modal', e => {
     if (closingAfterSave || !formDirty) return;
-    if (!confirm('Να κλείσει χωρίς αποθήκευση; Οι αλλαγές σε αυτό το παράθυρο θα χαθούν.')) e.preventDefault();
+    if (!confirm('Να κλείσει χωρίς αποθήκευση; Οι αλλαγές σε αυτή τη σελίδα θα χαθούν.')) {
+      e.preventDefault();
+      // Αν πατήθηκε το «πίσω» του browser, μένουμε στη σελίδα επεξεργασίας
+      if (closingFromBack) { history.pushState({ adminEdit: true }, '', '#edit'); closingFromBack = false; }
+    }
   });
 
   $('#edit-form').addEventListener('submit', e => {
@@ -947,6 +972,8 @@ window.SITE_CONTENT = ${JSON.stringify(clean(data), null, 2)};
   $('#publish-done-close').addEventListener('click', () => { $('#publish-done').hidden = true; });
   renderGhStatus();
   syncFromGitHub();
+
+  if (location.hash === '#edit') history.replaceState(null, '', location.pathname + location.search);
 
   /* ---------- Εκκίνηση ---------- */
   renderLists();

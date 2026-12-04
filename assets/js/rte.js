@@ -263,6 +263,33 @@ window.RTE = (() => {
 
     ['keyup', 'mouseup', 'input', 'focus'].forEach(ev => area.addEventListener(ev, () => { save(); updateState(); }));
     area.addEventListener('input', changed);
+    // Tab: εσοχή. Σε λίστα δημιουργεί υπολίστα (Shift+Tab την αναιρεί).
+    // Σε απλό κείμενο προσθέτει εσοχή δύο «em» (Shift+Tab την αφαιρεί).
+    const TAB = '\u2003\u2003';
+    area.addEventListener('keydown', e => {
+      if (e.key !== 'Tab' || e.ctrlKey || e.metaKey || e.altKey) return;
+      e.preventDefault();
+      save();
+      const sel = window.getSelection();
+      const node = sel.anchorNode;
+      const el = node && (node.nodeType === 1 ? node : node.parentElement);
+      const li = el && el.closest('li');
+      if (li && area.contains(li)) return exec(e.shiftKey ? 'outdent' : 'indent');
+      if (!e.shiftKey) return exec('insertText', TAB);
+      const r = sel.rangeCount && sel.getRangeAt(0);
+      if (r && r.collapsed && r.startContainer.nodeType === 3) {
+        const txt = r.startContainer.nodeValue.slice(0, r.startOffset);
+        // αφαιρεί την εσοχή αμέσως πριν από τον κέρσορα ή στην αρχή της γραμμής
+        const at = txt.endsWith(TAB) ? r.startOffset - TAB.length : (r.startContainer.nodeValue.startsWith(TAB) ? 0 : -1);
+        if (at >= 0) {
+          const rr = document.createRange();
+          rr.setStart(r.startContainer, at); rr.setEnd(r.startContainer, at + TAB.length);
+          sel.removeAllRanges(); sel.addRange(rr); save();
+          exec('delete');
+        }
+      }
+    });
+
     area.addEventListener('keydown', e => {
       if (!(e.ctrlKey || e.metaKey)) return;
       const k = e.key.toLowerCase();
