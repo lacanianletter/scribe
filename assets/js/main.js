@@ -93,6 +93,11 @@
     const arr = Array.isArray(b) ? b : (b?.el || b?.en || []);
     return arr.map(par => `<p>${par}</p>`).join('');
   };
+  // Παραπομπή: απλό κείμενο· *κείμενο* γίνεται πλάγια, οι αλλαγές γραμμής κρατιούνται
+  const fmtCitation = c => String(c).trim()
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/\*([^*\n]+)\*/g, '<em>$1</em>')
+    .replace(/\n/g, '<br>');
   const postUrl = p => `post.html?id=${encodeURIComponent(p.id)}`;
   const draftTag = p => isDraft(p) ? ` <span class="draft-tag">Πρόχειρο</span>` : '';
 
@@ -380,8 +385,13 @@
             <p class="post-meta"><time datetime="${p.date}" lang="${LANG}">${fmtDate(p.date)}</time> · ${p.read} ${ui('blog.read')}</p>
           </div>
         </header>
-        <div class="container pb-5">
+        <div class="container pt-5 pb-5">
           <div class="post-body prose" lang="${lang}">${postHTML(p)}</div>
+          ${String(p.citation || '').trim() ? `
+          <aside class="post-citation" lang="${lang}">
+            <p class="post-citation-label" lang="${LANG}">${ui('post.citation')}</p>
+            <p>${fmtCitation(p.citation)}</p>
+          </aside>` : ''}
         </div>
       </article>
       <nav class="container pb-5" aria-label="${ui('post.navLabel')}">

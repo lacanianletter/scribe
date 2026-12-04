@@ -36,7 +36,8 @@
         { key: 'category', label: 'Κατηγορία', type: 'select', options: fromI18n('cat.'), cols: 'col-6 col-lg-3' },
         { key: 'read', label: 'Λεπτά ανάγνωσης', hint: 'Κενό = αυτόματα.', type: 'number', cols: 'col-6 col-lg-3' },
         { key: 'excerpt', label: 'Σύντομη περίληψη', hint: 'Προαιρετικό. Εμφανίζεται στη λίστα κειμένων. Αν μείνει κενό, χρησιμοποιούνται οι πρώτες γραμμές του κειμένου.', type: 'textarea', rows: 2 },
-        { key: 'body', label: 'Κείμενο', type: 'rich', required: true }
+        { key: 'body', label: 'Κείμενο', type: 'rich', required: true },
+        { key: 'citation', label: 'Παραπομπή (citation)', hint: 'Προαιρετικό. Εμφανίζεται στο τέλος του κειμένου με την ένδειξη «Πηγή», π.χ. για απόσπασμα από βιβλίο. Για πλάγια, βάλτε το κείμενο ανάμεσα σε αστερίσκους: *Κοσμογονία: Σεμινάριο στο Οιδιπόδειο Σύμπλεγμα*', type: 'textarea', rows: 2 }
       ]
     },
     pubs: {

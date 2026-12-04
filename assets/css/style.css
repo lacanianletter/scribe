@@ -678,3 +678,11 @@ a:hover { color: var(--plum); }
 /* Τα ειδοποιητικά δεν καλύπτουν τα κουμπιά της σελίδας επεξεργασίας */
 body:has(#editModal.is-page.show) .toast-container { bottom: 4.5rem !important; }
 .rte-select[data-select="font"] { max-width: 15rem; }
+
+/* Κενή γραμμή (άδεια παράγραφος) από τον επεξεργαστή: εμφανίζεται ως κενή γραμμή */
+.post-body p:empty::before, .book-about p:empty::before, .prose p:empty::before { content: "\00a0"; }
+
+/* Παραπομπή (citation) στο τέλος κειμένου blog */
+.post-citation { max-width: 40rem; margin-top: 2.5rem; padding-top: 1.25rem; border-top: 1px solid var(--line); }
+.post-citation p { margin: 0; font-family: var(--serif); font-size: 1rem; line-height: 1.6; color: var(--ink-soft); }
+.post-citation .post-citation-label { font-family: var(--sans); font-size: .78rem; letter-spacing: .1em; text-transform: uppercase; color: var(--teal); margin-bottom: .35rem; }

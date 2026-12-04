@@ -120,7 +120,13 @@ window.RTE = (() => {
     });
     // Άδειες παράγραφοι στο τέλος
     while (fixed.lastChild && fixed.lastChild.nodeType === 1 && !fixed.lastChild.textContent.trim() && !fixed.lastChild.querySelector('img')) fixed.lastChild.remove();
-    return fixed.innerHTML.replace(/<p><br><\/p>/g, '<p>&nbsp;</p>');
+    // Κενές γραμμές (άδειες παράγραφοι) κρατούν το ύψος τους και στον ιστότοπο
+    fixed.querySelectorAll('p').forEach(par => {
+      if (!par.textContent.replace(/\u00a0/g, '').trim() && !par.querySelector('img')) par.innerHTML = '&nbsp;';
+    });
+    // ένα <br> στο τέλος παραγράφου δεν χρειάζεται
+    fixed.querySelectorAll('p > br:last-child').forEach(br => { if (br.parentNode.textContent.trim()) br.remove(); });
+    return fixed.innerHTML;
   }
 
   const textOf = html => {
